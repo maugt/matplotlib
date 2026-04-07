@@ -1192,6 +1192,13 @@ class _AxesBase(martist.Artist):
         xaxis_visible = self.xaxis.get_visible()
         yaxis_visible = self.yaxis.get_visible()
 
+        if self._sharex is not None:
+            x_major_tick_kw = dict(self.xaxis._major_tick_kw)
+            x_minor_tick_kw = dict(self.xaxis._minor_tick_kw)
+        if self._sharey is not None:
+            y_major_tick_kw = dict(self.yaxis._major_tick_kw)
+            y_minor_tick_kw = dict(self.yaxis._minor_tick_kw)
+
         self.xaxis.clear()
         self.yaxis.clear()
 
@@ -1308,6 +1315,13 @@ class _AxesBase(martist.Artist):
         if self._sharey is not None:
             self.yaxis.set_visible(yaxis_visible)
             self.patch.set_visible(patch_visible)
+
+        if self._sharex is not None:
+            self.xaxis._major_tick_kw.update(x_major_tick_kw)
+            self.xaxis._minor_tick_kw.update(x_minor_tick_kw)
+        if self._sharey is not None:
+            self.yaxis._major_tick_kw.update(y_major_tick_kw)
+            self.yaxis._minor_tick_kw.update(y_minor_tick_kw)
 
         self.stale = True
 

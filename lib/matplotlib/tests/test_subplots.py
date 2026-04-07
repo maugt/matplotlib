@@ -211,4 +211,60 @@ def test_dont_mutate_kwargs():
 
 def test_subplot_factory_reapplication():
     assert maxes.subplot_class_factory(maxes.Axes) is maxes.Subplot
+
+
+def test_shared_axes_clear_preserves_tick_visibility():
+    """ax.clear() must not un-hide inner shared-axis tick labels."""
+    fig, axs = plt.subplots(2, 2, sharex=True, sharey=True)
+
+    def assert_inner_labels_hidden(axs):
+        a1, a2, a3, a4 = axs.flatten()
+        # top-row axes: bottom x labels hidden
+        assert a1.xaxis._major_tick_kw.get("label1On", True) == False
+        assert a2.xaxis._major_tick_kw.get("label1On", True) == False
+        # right-column axes: left y labels hidden
+        assert a2.yaxis._major_tick_kw.get("label1On", True) == False
+        assert a4.yaxis._major_tick_kw.get("label1On", True) == False
+
+    # State is correct immediately after subplots()
+    assert_inner_labels_hidden(axs)
+
+    # After clear() + re-plot, state must be identical
+    x = np.arange(0, 2 * np.pi, 0.01)
+    for ax in axs.flatten():
+        ax.clear()
+        ax.plot(x, np.sin(x))
+
+    assert_inner_labels_hidden(axs)
+
+
+@pytest.mark.parametrize("sharex,sharey", [
+    ('col', 'row'),
+    ('all', 'all'),
+])
+def test_shared_axes_clear_preserves_tick_visibility_partial(sharex, sharey):
+    """ax.clear() must preserve tick label visibility for partial sharing modes."""
+    fig, axs = plt.subplots(2, 2, sharex=sharex, sharey=sharey)
+
+    # Record the tick kw state right after construction
+    kw_before = {}
+    for ax in axs.flatten():
+        kw_before[ax] = {
+            'x_major': dict(ax.xaxis._major_tick_kw),
+            'x_minor': dict(ax.xaxis._minor_tick_kw),
+            'y_major': dict(ax.yaxis._major_tick_kw),
+            'y_minor': dict(ax.yaxis._minor_tick_kw),
+        }
+
+    x = np.arange(0, 2 * np.pi, 0.01)
+    for ax in axs.flatten():
+        ax.clear()
+        ax.plot(x, np.sin(x))
+
+    # After clear, tick kw must match pre-clear state
+    for ax in axs.flatten():
+        assert ax.xaxis._major_tick_kw == kw_before[ax]['x_major']
+        assert ax.xaxis._minor_tick_kw == kw_before[ax]['x_minor']
+        assert ax.yaxis._major_tick_kw == kw_before[ax]['y_major']
+        assert ax.yaxis._minor_tick_kw == kw_before[ax]['y_minor']
     assert maxes.subplot_class_factory(maxes.Subplot) is maxes.Subplot
