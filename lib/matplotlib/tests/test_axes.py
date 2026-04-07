@@ -308,6 +308,36 @@ def test_twinx_cla():
     assert ax.yaxis.get_visible()
 
 
+def test_cla_restores_tick_visibility_with_shared_axes():
+    # GitHub issue #20826: ax.clear() was un-hiding tick labels on shared axes.
+    fig, axes = plt.subplots(2, 2, sharex=True, sharey=True)
+    for ax in axes.flatten():
+        ax.clear()
+        ax.plot([0, 1], [0, 1])
+
+    # Bottom-left (axes[1, 0]): bottom and left labels visible, top/right hidden
+    assert axes[1, 0].xaxis.get_ticklabels()[0].get_visible()
+    assert axes[1, 0].yaxis.get_ticklabels()[0].get_visible()
+
+    # Top-left (axes[0, 0]): x (bottom) labels should be hidden (shared)
+    for label in axes[0, 0].xaxis.get_ticklabels():
+        assert not label.get_visible()
+    # Top-left y labels should be visible
+    assert axes[0, 0].yaxis.get_ticklabels()[0].get_visible()
+
+    # Bottom-right (axes[1, 1]): y (left) labels should be hidden (shared)
+    for label in axes[1, 1].yaxis.get_ticklabels():
+        assert not label.get_visible()
+    # Bottom-right x labels should be visible
+    assert axes[1, 1].xaxis.get_ticklabels()[0].get_visible()
+
+    # Top-right (axes[0, 1]): both x and y labels should be hidden (shared)
+    for label in axes[0, 1].xaxis.get_ticklabels():
+        assert not label.get_visible()
+    for label in axes[0, 1].yaxis.get_ticklabels():
+        assert not label.get_visible()
+
+
 @pytest.mark.parametrize('twin', ('x', 'y'))
 @check_figures_equal(extensions=['png'], tol=0.19)
 def test_twin_logscale(fig_test, fig_ref, twin):
