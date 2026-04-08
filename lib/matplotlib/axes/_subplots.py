@@ -112,6 +112,15 @@ class SubplotBase:
         self._label_outer_xaxis()
         self._label_outer_yaxis()
 
+    def cla(self):
+        """Clear the axes and restore correct tick label visibility for shared axes."""
+        super().cla()
+        # Restore correct tick label visibility after clear for shared axes
+        if self._sharex is not None:
+            self._label_outer_xaxis()
+        if self._sharey is not None:
+            self._label_outer_yaxis()
+
     def _label_outer_xaxis(self):
         ss = self.get_subplotspec()
         label_position = self.xaxis.get_label_position()

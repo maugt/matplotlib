@@ -1302,10 +1302,18 @@ class _AxesBase(martist.Artist):
 
         self._shared_axes["x"].clean()
         self._shared_axes["y"].clean()
-        if self._sharex is not None:
+
+        # For SubplotBase instances with shared axes, don't restore visibility
+        # as it will be set correctly by _label_outer_xaxis/_label_outer_yaxis
+        is_subplot_with_shared = (
+            hasattr(self, 'get_subplotspec') and
+            (self._sharex is not None or self._sharey is not None)
+        )
+
+        if self._sharex is not None and not is_subplot_with_shared:
             self.xaxis.set_visible(xaxis_visible)
             self.patch.set_visible(patch_visible)
-        if self._sharey is not None:
+        if self._sharey is not None and not is_subplot_with_shared:
             self.yaxis.set_visible(yaxis_visible)
             self.patch.set_visible(patch_visible)
 

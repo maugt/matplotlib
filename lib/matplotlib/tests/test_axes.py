@@ -4815,6 +4815,44 @@ def test_empty_shared_subplots():
     assert y1 >= 6
 
 
+def test_clear_shared_axes():
+    # Regression test for issue #20826: ax.clear() should preserve correct
+    # tick label visibility for shared axes
+    import numpy as np
+
+    fig, axes = plt.subplots(2, 2, sharex=True, sharey=True)
+    x = np.arange(0.0, 2*np.pi, 0.01)
+    y = np.sin(x)
+
+    # Clear and replot
+    for ax in axes.flatten():
+        ax.clear()
+        ax.plot(x, y)
+
+    # In a 2x2 shared subplot grid:
+    # - Top row (axes 0, 1) should not show x-axis labels
+    # - Left column (axes 0, 2) should not show y-axis labels
+    # - Bottom-right (axis 3) should show both
+
+    expected_label_visibility = {
+        0: {'labelbottom': False, 'labelleft': False},  # top-left
+        1: {'labelbottom': False, 'labelleft': True},   # top-right
+        2: {'labelbottom': True, 'labelleft': False},   # bottom-left
+        3: {'labelbottom': True, 'labelleft': True},    # bottom-right
+    }
+
+    for i, ax in enumerate(axes.flatten()):
+        expected = expected_label_visibility[i]
+        actual_labelbottom = ax.xaxis.get_tick_params(which='major')['labelbottom']
+        actual_labelleft = ax.yaxis.get_tick_params(which='major')['labelleft']
+        assert actual_labelbottom == expected['labelbottom'], \
+            f"Subplot {i}: expected labelbottom={expected['labelbottom']}, " \
+            f"got {actual_labelbottom}"
+        assert actual_labelleft == expected['labelleft'], \
+            f"Subplot {i}: expected labelleft={expected['labelleft']}, " \
+            f"got {actual_labelleft}"
+
+
 def test_shared_with_aspect_1():
     # allow sharing one axis
     for adjustable in ['box', 'datalim']:
