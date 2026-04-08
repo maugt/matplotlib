@@ -101,6 +101,15 @@ class SubplotBase:
     def is_last_col(self):
         return self.get_subplotspec().colspan.stop == self.get_gridspec().ncols
 
+    def cla(self):
+        super().cla()
+        # After clearing, re-apply tick-label visibility for shared axes so
+        # that inner subplots keep their labels hidden (regression fix).
+        if len(self._shared_axes["x"].get_siblings(self)) > 1:
+            self._label_outer_xaxis()
+        if len(self._shared_axes["y"].get_siblings(self)) > 1:
+            self._label_outer_yaxis()
+
     def label_outer(self):
         """
         Only show "outer" labels and tick labels.

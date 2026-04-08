@@ -194,6 +194,39 @@ def test_subplots_hide_axislabels(xlabel_position, ylabel_position):
             or ylabel_position == "right" and j == 2)
 
 
+def test_shared_axes_clear_tick_label_visibility():
+    # Regression test: ax.clear() must not un-hide tick labels on inner
+    # shared-axis subplots.
+    fig, axes = plt.subplots(2, 2, sharex=True, sharey=True)
+    for ax in axes.flatten():
+        ax.clear()
+        ax.plot([0, 1], [0, 1])
+
+    # Top row: x labelbottom should be hidden (not last row)
+    assert not axes[0, 0].xaxis._major_tick_kw["label1On"]
+    assert not axes[0, 1].xaxis._major_tick_kw["label1On"]
+    # Bottom row: x labelbottom should be visible (last row)
+    assert axes[1, 0].xaxis._major_tick_kw["label1On"]
+    assert axes[1, 1].xaxis._major_tick_kw["label1On"]
+
+    # Left column: y labelleft should be visible (first col)
+    assert axes[0, 0].yaxis._major_tick_kw["label1On"]
+    assert axes[1, 0].yaxis._major_tick_kw["label1On"]
+    # Right column: y labelleft should be hidden (not first col)
+    assert not axes[0, 1].yaxis._major_tick_kw["label1On"]
+    assert not axes[1, 1].yaxis._major_tick_kw["label1On"]
+
+
+def test_clear_no_extra_ticks():
+    # Regression test: ax.clear() must not enable top/right ticks when the
+    # default rcParams have them disabled.
+    fig, ax = plt.subplots()
+    ax.clear()
+    # Default rcParams: xtick.top=False, ytick.right=False
+    assert not ax.xaxis._major_tick_kw.get("tick2On", False)
+    assert not ax.yaxis._major_tick_kw.get("tick2On", False)
+
+
 def test_get_gridspec():
     # ahem, pretty trivial, but...
     fig, ax = plt.subplots()
