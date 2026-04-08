@@ -7171,3 +7171,38 @@ def test_empty_line_plots():
     _, ax = plt.subplots()
     line = ax.plot([], [])
     assert len(line) == 1
+
+
+def test_clear_shared_axis_tick_labels():
+    """Test that ax.clear() preserves shared-axis tick label visibility."""
+    fig, axes = plt.subplots(2, 2, sharex=True, sharey=True)
+    x = np.arange(0.0, 2 * np.pi, 0.01)
+    y = np.sin(x)
+
+    # Clear and replot
+    for ax in axes.flatten():
+        ax.clear()
+        ax.plot(x, y)
+
+    # Check that tick labels remain hidden on inner axes
+    # Bottom row: labelbottom should be True; others False
+    assert axes[0, 0].xaxis.get_tick_params()['labelbottom'] == False
+    assert axes[1, 0].xaxis.get_tick_params()['labelbottom'] == True
+    assert axes[0, 1].xaxis.get_tick_params()['labelbottom'] == False
+    assert axes[1, 1].xaxis.get_tick_params()['labelbottom'] == True
+
+    # Left column: labelleft should be True; others False
+    assert axes[0, 0].yaxis.get_tick_params()['labelleft'] == True
+    assert axes[0, 1].yaxis.get_tick_params()['labelleft'] == False
+    assert axes[1, 0].yaxis.get_tick_params()['labelleft'] == True
+    assert axes[1, 1].yaxis.get_tick_params()['labelleft'] == False
+
+
+def test_clear_no_extra_ticks():
+    """Test that ax.clear() doesn't add extra ticks on top and right spines."""
+    fig, ax = plt.subplots()
+    ax.clear()
+
+    # Default style: top and right ticks should be off
+    assert ax.xaxis.get_tick_params()['top'] == False
+    assert ax.yaxis.get_tick_params()['right'] == False

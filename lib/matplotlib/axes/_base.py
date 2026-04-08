@@ -681,6 +681,30 @@ class _AxesBase(martist.Artist):
                         rcParams['ytick.major.right']),
             which='major')
 
+        # Store the initial tick parameters for restoration after cla()
+        self._init_tick_params = {
+            'major': {
+                'top': rcParams['xtick.top'] and rcParams['xtick.major.top'],
+                'bottom': rcParams['xtick.bottom'] and rcParams['xtick.major.bottom'],
+                'labeltop': rcParams['xtick.labeltop'] and rcParams['xtick.major.top'],
+                'labelbottom': rcParams['xtick.labelbottom'] and rcParams['xtick.major.bottom'],
+                'left': rcParams['ytick.left'] and rcParams['ytick.major.left'],
+                'right': rcParams['ytick.right'] and rcParams['ytick.major.right'],
+                'labelleft': rcParams['ytick.labelleft'] and rcParams['ytick.major.left'],
+                'labelright': rcParams['ytick.labelright'] and rcParams['ytick.major.right'],
+            },
+            'minor': {
+                'top': rcParams['xtick.top'] and rcParams['xtick.minor.top'],
+                'bottom': rcParams['xtick.bottom'] and rcParams['xtick.minor.bottom'],
+                'labeltop': rcParams['xtick.labeltop'] and rcParams['xtick.minor.top'],
+                'labelbottom': rcParams['xtick.labelbottom'] and rcParams['xtick.minor.bottom'],
+                'left': rcParams['ytick.left'] and rcParams['ytick.minor.left'],
+                'right': rcParams['ytick.right'] and rcParams['ytick.minor.right'],
+                'labelleft': rcParams['ytick.labelleft'] and rcParams['ytick.minor.left'],
+                'labelright': rcParams['ytick.labelright'] and rcParams['ytick.minor.right'],
+            }
+        }
+
     def __getstate__(self):
         # The renderer should be re-created by the figure, and then cached at
         # that point.
@@ -1308,6 +1332,17 @@ class _AxesBase(martist.Artist):
         if self._sharey is not None:
             self.yaxis.set_visible(yaxis_visible)
             self.patch.set_visible(patch_visible)
+
+        # Restore tick parameters to the initial state
+        if hasattr(self, '_init_tick_params'):
+            for which in ['major', 'minor']:
+                self.tick_params(**self._init_tick_params[which], which=which)
+
+        # Re-apply shared-axis label suppression for SubplotBase instances
+        # (this is normally done in SubplotBase.__init__, but gets undone by cla())
+        if hasattr(self, '_label_outer_xaxis') and hasattr(self, '_label_outer_yaxis'):
+            self._label_outer_xaxis()
+            self._label_outer_yaxis()
 
         self.stale = True
 
