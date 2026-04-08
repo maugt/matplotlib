@@ -194,6 +194,65 @@ def test_subplots_hide_axislabels(xlabel_position, ylabel_position):
             or ylabel_position == "right" and j == 2)
 
 
+def test_shared_axes_clear_preserves_tick_visibility():
+    """ax.clear() must not un-hide inner shared-axis tick labels."""
+    fig, axs = plt.subplots(2, 2, sharex=True, sharey=True)
+
+    def assert_inner_labels_hidden(axs):
+        # Helper: verify postcondition — same state as right after subplots()
+        a1, a2, a3, a4 = axs.flatten()
+        # top-row inner axes: bottom x labels hidden
+        assert a1.xaxis._major_tick_kw.get("label1On", True) == False  # bottom hidden
+        assert a2.xaxis._major_tick_kw.get("label1On", True) == False  # bottom hidden
+        # right-column inner axes: left y labels hidden
+        assert a2.yaxis._major_tick_kw.get("label1On", True) == False  # left hidden
+        assert a4.yaxis._major_tick_kw.get("label1On", True) == False  # left hidden
+
+    # State is correct immediately after subplots()
+    assert_inner_labels_hidden(axs)
+
+    # After clear() + re-plot, state must be identical
+    x = np.arange(0, 2 * np.pi, 0.01)
+    for ax in axs.flatten():
+        ax.clear()
+        ax.plot(x, np.sin(x))
+
+    assert_inner_labels_hidden(axs)
+
+
+@pytest.mark.parametrize("sharex,sharey", [
+    (True, True),
+    ('col', 'row'),
+])
+def test_shared_axes_clear_preserves_tick_visibility_partial(sharex, sharey):
+    """ax.clear() preserves tick visibility for partial sharing (col/row)."""
+    fig, axs = plt.subplots(2, 2, sharex=sharex, sharey=sharey)
+
+    def assert_inner_labels_hidden(axs, sharex, sharey):
+        a1, a2, a3, a4 = axs.flatten()
+        # For sharex='col', columns share but rows don't
+        # For sharey='row', rows share but columns don't
+        if sharex in (True, 'col'):
+            # When x is shared, inner (non-edge) x labels should be hidden
+            assert a1.xaxis._major_tick_kw.get("label1On", True) == False
+            assert a2.xaxis._major_tick_kw.get("label1On", True) == False
+        if sharey in (True, 'row'):
+            # When y is shared, inner (non-edge) y labels should be hidden
+            assert a2.yaxis._major_tick_kw.get("label1On", True) == False
+            assert a4.yaxis._major_tick_kw.get("label1On", True) == False
+
+    # State is correct immediately after subplots()
+    assert_inner_labels_hidden(axs, sharex, sharey)
+
+    # After clear() + re-plot, state must be identical
+    x = np.arange(0, 2 * np.pi, 0.01)
+    for ax in axs.flatten():
+        ax.clear()
+        ax.plot(x, np.sin(x))
+
+    assert_inner_labels_hidden(axs, sharex, sharey)
+
+
 def test_get_gridspec():
     # ahem, pretty trivial, but...
     fig, ax = plt.subplots()
