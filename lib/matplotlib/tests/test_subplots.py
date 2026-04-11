@@ -212,3 +212,76 @@ def test_dont_mutate_kwargs():
 def test_subplot_factory_reapplication():
     assert maxes.subplot_class_factory(maxes.Axes) is maxes.Subplot
     assert maxes.subplot_class_factory(maxes.Subplot) is maxes.Subplot
+
+
+def test_clear_preserves_tick_params():
+    """ax.clear() should not add extra ticks or un-hide shared-axis labels."""
+    # Regression test: ax.clear() was not re-applying tick_params from
+    # rcParams, causing top/right ticks to appear and shared-axis tick
+    # labels to become visible on interior subplots.
+    fig, axs = plt.subplots(2, 2, sharex=True, sharey=True)
+
+    # Before clear: record tick visibility state for each axes
+    def get_tick_state(ax):
+        return {
+            'major_x': dict(ax.xaxis._major_tick_kw),
+            'minor_x': dict(ax.xaxis._minor_tick_kw),
+            'major_y': dict(ax.yaxis._major_tick_kw),
+            'minor_y': dict(ax.yaxis._minor_tick_kw),
+        }
+
+    states_before = {(i, j): get_tick_state(axs[i, j])
+                     for i in range(2) for j in range(2)}
+
+    # Clear all axes
+    for ax in axs.flat:
+        ax.clear()
+
+    # After clear: tick state should match what it was before
+    for i in range(2):
+        for j in range(2):
+            state_after = get_tick_state(axs[i, j])
+            for key in states_before[i, j]:
+                assert states_before[i, j][key] == state_after[key], \
+                    f"Tick state mismatch for axes ({i},{j}) key={key}"
+
+
+def test_clear_shared_axes_tick_labels_hidden():
+    """Interior subplot tick labels stay hidden after ax.clear()."""
+    fig, ((a1, a2), (a3, a4)) = plt.subplots(2, 2, sharex=True, sharey=True)
+
+    # Interior axes should have hidden labels initially
+    check_visible([a1, a2, a3, a4],
+                  [False, False, True, True],
+                  [True, False, True, False])
+
+    # Clear all axes
+    for ax in [a1, a2, a3, a4]:
+        ax.clear()
+
+    # After clear, interior axes labels should still be hidden
+    check_visible([a1, a2, a3, a4],
+                  [False, False, True, True],
+                  [True, False, True, False])
+
+
+def test_clear_no_extra_top_right_ticks():
+    """ax.clear() on a single axes should not add top/right ticks."""
+    fig, ax = plt.subplots()
+
+    # With default rcParams, top/right tick marks should be off for major
+    # ticks (xtick.major.top defaults to True but xtick.top defaults to True
+    # as well, so they are on by default).  What matters is the state is
+    # preserved across clear().
+    top_before = ax.xaxis._major_tick_kw.get('tick2On')
+    right_before = ax.yaxis._major_tick_kw.get('tick2On')
+
+    ax.clear()
+
+    top_after = ax.xaxis._major_tick_kw.get('tick2On')
+    right_after = ax.yaxis._major_tick_kw.get('tick2On')
+
+    assert top_before == top_after, \
+        f"Top tick visibility changed from {top_before} to {top_after}"
+    assert right_before == right_after, \
+        f"Right tick visibility changed from {right_before} to {right_after}"
